@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BIMMERFED — Content Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #C8102E;
+    --bg: #080808;
+    --surface: #0d0d0d;
+    --border: #1c1c1c;
+    --text: #e8e8e8;
+    --muted: #555;
+    --dim: #333;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8,8,8,0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 0;
+  }
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 5px;
+    color: #fff;
+    line-height: 1;
+  }
+  .logo span { color: var(--red); }
+  .badge {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+  }
+
+  /* NAV TABS */
+  nav {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -20px;
+    padding: 0 20px;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    color: #fff;
+    border-bottom-color: var(--red);
+  }
+
+  /* CONTENT */
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 24px 18px 80px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* WEEK HEADERS */
+  .week-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0 14px;
+  }
+  .week-header:first-child { margin-top: 0; }
+  .wk-badge {
+    background: var(--red);
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    padding: 3px 10px;
+    flex-shrink: 0;
+  }
+  .wk-info { flex: 1; }
+  .wk-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+  .wk-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+
+  /* POST CARDS */
+  .post-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .post-card.open { border-color: var(--red); }
+  .post-trigger {
+    padding: 16px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+  }
+  .post-meta { flex: 1; }
+  .post-tags { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .tag-day { color: var(--red); font-size: 10px; letter-spacing: 2px; font-weight: 500; }
+  .tag-format {
+    background: #151515;
+    color: var(--muted);
+    font-size: 9px;
+    padding: 2px 7px;
+    letter-spacing: 1px;
+  }
+  .post-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: #f0f0f0;
+    margin-bottom: 4px;
+    line-height: 1.2;
+  }
+  .post-hook { font-size: 11px; color: #666; line-height: 1.6; }
+  .chevron {
+    color: var(--dim);
+    font-size: 18px;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+    margin-top: 2px;
+  }
+  .post-card.open .chevron { transform: rotate(45deg); color: var(--red); }
+
+  /* POST BODY */
+  .post-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+    margin-top: 0;
+  }
+  .post-card.open .post-body { display: block; }
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--red);
+    margin: 16px 0 10px;
+  }
+  .slide-list { list-style: none; }
+  .slide-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+  }
+  .slide-num { color: var(--dim); font-size: 10px; min-width: 22px; padding-top: 2px; }
+  .slide-text { font-size: 11px; color: #999; line-height: 1.65; }
+  .caption-box {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    padding: 13px;
+    font-size: 11px;
+    color: #777;
+    line-height: 1.8;
+  }
+  .cta-box {
+    background: #0a0a0a;
+    border: 1px solid rgba(200,16,46,0.2);
+    padding: 10px 13px;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 1px;
+    margin-top: 10px;
+  }
+
+  /* LOCATIONS */
+  .loc-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 18px 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .loc-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: #161616;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .loc-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .loc-vibe { font-size: 11px; color: #888; line-height: 1.65; margin-bottom: 10px; }
+  .loc-time { font-size: 10px; color: var(--muted); margin-bottom: 10px; }
+  .loc-time span { color: var(--red); letter-spacing: 1px; margin-right: 6px; }
+  .loc-tip {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    padding: 10px 13px;
+    font-size: 11px;
+    color: #666;
+    line-height: 1.65;
+    margin-bottom: 12px;
+  }
+  .loc-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .loc-tag {
+    background: #111;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 9px;
+    padding: 3px 8px;
+    letter-spacing: 1px;
+  }
+  .map-btn {
+    display: block;
+    width: 100%;
+    background: #111;
+    border: 1px solid var(--border);
+    color: #888;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .map-btn:hover, .map-btn:active { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* HOOKS */
+  .hook-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .hook-text { font-size: 12px; color: #ccc; line-height: 1.7; flex: 1; }
+  .hook-type {
+    background: #111;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 9px;
+    padding: 4px 8px;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .formula-box {
+    border: 1px solid rgba(200,16,46,0.15);
+    background: var(--surface);
+    padding: 18px 16px;
+    margin-top: 20px;
+  }
+  .formula-row { display: flex; gap: 10px; margin-bottom: 10px; font-size: 11px; line-height: 1.6; }
+  .formula-row:last-child { margin-bottom: 0; }
+  .formula-key { color: var(--red); min-width: 70px; flex-shrink: 0; }
+  .formula-val { color: #666; }
+
+  /* COLLAB */
+  .dm-box {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 18px 16px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .dm-text {
+    font-size: 12px;
+    color: #999;
+    line-height: 2;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+  .copy-btn {
+    width: 100%;
+    background: #111;
+    border: 1px solid var(--border);
+    color: #777;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn.copied { background: var(--red); color: #fff; border-color: var(--red); }
+  .target-card {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .target-info { flex: 1; }
+  .target-type { font-size: 12px; color: #ddd; margin-bottom: 4px; }
+  .target-desc { font-size: 10px; color: var(--muted); line-height: 1.6; }
+  .target-size {
+    background: #111;
+    border: 1px solid rgba(200,16,46,0.2);
+    color: var(--red);
+    font-size: 9px;
+    padding: 4px 8px;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .timeline-box {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 18px 16px;
+    margin-top: 20px;
+  }
+  .timeline-row { display: flex; gap: 10px; margin-bottom: 10px; font-size: 11px; line-height: 1.6; }
+  .timeline-row:last-child { margin-bottom: 0; }
+  .timeline-key { color: var(--red); min-width: 65px; flex-shrink: 0; }
+  .timeline-val { color: #666; }
+
+  /* DIVIDER */
+  .section-divider {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin: 0 0 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .section.active > * {
+    animation: fadeUp 0.25s ease forwards;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">BIMMER<span>FED</span></div>
+    <div class="badge">CONTENT HUB</div>
+  </div>
+  <nav id="nav">
+    <button class="tab active" onclick="switchTab('calendar', this)">CALENDAR</button>
+    <button class="tab" onclick="switchTab('locations', this)">LOCATIONS</button>
+    <button class="tab" onclick="switchTab('hooks', this)">HOOKS</button>
+    <button class="tab" onclick="switchTab('collab', this)">COLLAB</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- CALENDAR -->
+  <section id="calendar" class="section active">
+
+    <!-- WEEK 1 -->
+    <div class="week-header">
+      <div class="wk-badge">WK 1</div>
+      <div class="wk-info">
+        <div class="wk-title">Introduce the Build</div>
+        <div class="wk-sub">Osmo arrives — establish the car's identity</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-1-1">
+      <button class="post-trigger" onclick="togglePost('post-1-1')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">TUESDAY</span>
+            <span class="tag-format">CAROUSEL</span>
+          </div>
+          <div class="post-title">Meet the X3M Competition</div>
+          <div class="post-hook">Alpine White. S58. Stage 2. Here's where we're starting.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SLIDE BREAKDOWN</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">Full front 3/4 beauty shot — bold text overlay: "THE BUILD STARTS HERE"</span></li>
+          <li class="slide-item"><span class="slide-num">02</span><span class="slide-text">Rear 3/4 showing exhaust tips / downpipe exits</span></li>
+          <li class="slide-item"><span class="slide-num">03</span><span class="slide-text">Engine bay — S58 close-up</span></li>
+          <li class="slide-item"><span class="slide-num">04</span><span class="slide-text">Interior — steering wheel, gauge cluster</span></li>
+          <li class="slide-item"><span class="slide-num">05</span><span class="slide-text">Spec list graphic — clean, minimal, on-brand</span></li>
+          <li class="slide-item"><span class="slide-num">06</span><span class="slide-text">CTA slide — "What would you add next? Drop it below."</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">Alpine White F97. S58 twin-turbo. VRSF downpipes. Stage 2 flex fuel tune. This is day one of documenting the build — every mod, every decision. Follow along. #bimmerfed #X3MCompetition #S58 #BMWMPower #MnCars</div>
+        <div class="cta-box">↳ CTA: What would you add next?</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-1-2">
+      <button class="post-trigger" onclick="togglePost('post-1-2')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">FRIDAY</span>
+            <span class="tag-format">CAROUSEL</span>
+          </div>
+          <div class="post-title">VRSF Downpipes — Was It Worth It?</div>
+          <div class="post-hook">Everyone asks if downpipes make a difference. Here's the honest answer.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SLIDE BREAKDOWN</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">Close-up of the downpipe — text overlay: "WORTH IT?"</span></li>
+          <li class="slide-item"><span class="slide-num">02</span><span class="slide-text">Stock vs. VRSF — what changes (sound, flow, spool)</span></li>
+          <li class="slide-item"><span class="slide-num">03</span><span class="slide-text">Install context — shop, process</span></li>
+          <li class="slide-item"><span class="slide-num">04</span><span class="slide-text">"Turn your volume up" prompt / sound context slide</span></li>
+          <li class="slide-item"><span class="slide-num">05</span><span class="slide-text">Verdict card — cost vs. feel rating</span></li>
+          <li class="slide-item"><span class="slide-num">06</span><span class="slide-text">CTA — "Catted or catless? Let's debate."</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">VRSF downpipes on the S58 — the before and after is not subtle. Sound, spool, and throttle response all shifted. Full breakdown in the slides. #VRSF #S58 #BMWMods #X3MCompetition #bimmerfed</div>
+        <div class="cta-box">↳ CTA: Catted or catless?</div>
+      </div>
+    </div>
+
+    <!-- WEEK 2 -->
+    <div class="week-header">
+      <div class="wk-badge">WK 2</div>
+      <div class="wk-info">
+        <div class="wk-title">The Tune Deep Dive</div>
+        <div class="wk-sub">Stage 2 flex fuel — make this the definitive post on it</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-2-1">
+      <button class="post-trigger" onclick="togglePost('post-2-1')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">TUESDAY</span>
+            <span class="tag-format">CAROUSEL</span>
+          </div>
+          <div class="post-title">Stage 2 Flex Fuel — What It Actually Does</div>
+          <div class="post-hook">MHD Stage 2 on the S58. Here's what changed and what it cost.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SLIDE BREAKDOWN</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">Wheel spin or pull clip still — text: "STAGE 2. HERE'S THE TRUTH."</span></li>
+          <li class="slide-item"><span class="slide-num">02</span><span class="slide-text">What Stage 2 means — simple breakdown (ECU unlock, fuel, boost)</span></li>
+          <li class="slide-item"><span class="slide-num">03</span><span class="slide-text">The flex fuel component — why E85 matters on this platform</span></li>
+          <li class="slide-item"><span class="slide-num">04</span><span class="slide-text">MHD interface screenshot or graphic</span></li>
+          <li class="slide-item"><span class="slide-num">05</span><span class="slide-text">Power estimate before/after graphic</span></li>
+          <li class="slide-item"><span class="slide-num">06</span><span class="slide-text">Cost breakdown — tune, flex fuel kit, supporting mods</span></li>
+          <li class="slide-item"><span class="slide-num">07</span><span class="slide-text">CTA — "Running flex on your BMW? Tell me your setup."</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">Stage 2 flex fuel on the S58 via MHD — this is the mod that changes the character of the car entirely. Breaking down exactly what's involved and whether it's worth it. #MHD #FlexFuel #S58 #BMWTuning #bimmerfed</div>
+        <div class="cta-box">↳ CTA: Running flex on your BMW?</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-2-2">
+      <button class="post-trigger" onclick="togglePost('post-2-2')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">SATURDAY</span>
+            <span class="tag-format">REEL</span>
+          </div>
+          <div class="post-title">First Osmo Pocket 4 Driving Clip</div>
+          <div class="post-hook">Let the car speak. First real driving footage.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SHOT NOTES</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">15–30 sec clip — highway pull, tunnel, or on-ramp</span></li>
+          <li class="slide-item"><span class="slide-num">02</span><span class="slide-text">Use ActiveTrack for chase or tracking shot if possible</span></li>
+          <li class="slide-item"><span class="slide-num">03</span><span class="slide-text">Minimal text overlay — just @bimmerfed watermark</span></li>
+          <li class="slide-item"><span class="slide-num">04</span><span class="slide-text">Audio: trending sound OR raw exhaust audio</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">Stage 2 S58 doesn't ask twice. 📍[Location] #bimmerfed #X3MCompetition #BMWMPower #S58</div>
+        <div class="cta-box">↳ CTA: Let the clip do the work — no question needed</div>
+      </div>
+    </div>
+
+    <!-- WEEK 3 -->
+    <div class="week-header">
+      <div class="wk-badge">WK 3</div>
+      <div class="wk-info">
+        <div class="wk-title">Location & Lifestyle</div>
+        <div class="wk-sub">Shoot in new spots — elevate the visual identity</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-3-1">
+      <button class="post-trigger" onclick="togglePost('post-3-1')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">WEDNESDAY</span>
+            <span class="tag-format">CAROUSEL</span>
+          </div>
+          <div class="post-title">5 Spots to Shoot Cars in Duluth</div>
+          <div class="post-hook">Minnesota car content doesn't have to look mid. Here's where we shoot.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SLIDE BREAKDOWN</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">Best shot from your favorite location — text: "DULUTH ACTUALLY GOES HARD"</span></li>
+          <li class="slide-item"><span class="slide-num">02–06</span><span class="slide-text">One location per slide — name, vibe, best time of day</span></li>
+          <li class="slide-item"><span class="slide-num">07</span><span class="slide-text">CTA — "What's your go-to spot? Tag it below."</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">People sleep on Duluth for car photography. The right light and the right location changes everything. These are the spots I keep coming back to. #DuluthMN #CarPhotography #BMWMnesia #bimmerfed</div>
+        <div class="cta-box">↳ CTA: What's your go-to spot?</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-3-2">
+      <button class="post-trigger" onclick="togglePost('post-3-2')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">SATURDAY</span>
+            <span class="tag-format">CAROUSEL</span>
+          </div>
+          <div class="post-title">Detail Shot Series — X3M Up Close</div>
+          <div class="post-hook">Osmo Pocket 4 macro capability used intentionally.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SLIDE BREAKDOWN</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">Aggressive crop — wheel center cap, badge, or intake detail</span></li>
+          <li class="slide-item"><span class="slide-num">02–05</span><span class="slide-text">Close-ups across the car: exhaust, door handle, S58 cover, stitching</span></li>
+          <li class="slide-item"><span class="slide-num">06</span><span class="slide-text">Full car reveal — pull back wide</span></li>
+          <li class="slide-item"><span class="slide-num">07</span><span class="slide-text">CTA — "Which detail is your favorite?"</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">Alpine White hits different up close. Shot on the Osmo Pocket 4 — the detail this thing captures is unreal. #X3MCompetition #BMWDetail #CarPhotography #bimmerfed</div>
+        <div class="cta-box">↳ CTA: Which detail is your favorite?</div>
+      </div>
+    </div>
+
+    <!-- WEEK 4 -->
+    <div class="week-header">
+      <div class="wk-badge">WK 4</div>
+      <div class="wk-info">
+        <div class="wk-title">Community & Collab</div>
+        <div class="wk-sub">Engage outward — start building discovery</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-4-1">
+      <button class="post-trigger" onclick="togglePost('post-4-1')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">TUESDAY</span>
+            <span class="tag-format">CAROUSEL</span>
+          </div>
+          <div class="post-title">Every Mod Ranked — Feel vs. Cost</div>
+          <div class="post-hook">Spent $X on this car. Here's what actually moved the needle.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">SLIDE BREAKDOWN</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">01</span><span class="slide-text">Bold text — "RANKED: EVERY MOD ON THE X3M"</span></li>
+          <li class="slide-item"><span class="slide-num">02</span><span class="slide-text">VRSF Downpipes — rating card (feel / sound / cost / worth it?)</span></li>
+          <li class="slide-item"><span class="slide-num">03</span><span class="slide-text">Stage 2 Tune — same rating card format</span></li>
+          <li class="slide-item"><span class="slide-num">04</span><span class="slide-text">Flex Fuel Kit — rating card</span></li>
+          <li class="slide-item"><span class="slide-num">05</span><span class="slide-text">What's next on the list</span></li>
+          <li class="slide-item"><span class="slide-num">06</span><span class="slide-text">CTA — "What should I add next?"</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">Every mod on the X3M rated honestly — feel, sound, cost, and whether I'd do it again. Spoiler: some hit harder than expected. #bimmerfed #X3MCompetition #BMWMods #S58 #ModList</div>
+        <div class="cta-box">↳ CTA: What should I add next?</div>
+      </div>
+    </div>
+
+    <div class="post-card" id="post-4-2">
+      <button class="post-trigger" onclick="togglePost('post-4-2')">
+        <div class="post-meta">
+          <div class="post-tags">
+            <span class="tag-day">FRIDAY</span>
+            <span class="tag-format">COLLAB POST</span>
+          </div>
+          <div class="post-title">First Collab — Midwest BMW or Car Account</div>
+          <div class="post-hook">Side-by-side, meet-up, or dual feature. Use IG Collab feature.</div>
+        </div>
+        <div class="chevron">+</div>
+      </button>
+      <div class="post-body">
+        <div class="section-label">OPTIONS</div>
+        <ul class="slide-list">
+          <li class="slide-item"><span class="slide-num">A</span><span class="slide-text">Find a local M car and shoot a side-by-side carousel</span></li>
+          <li class="slide-item"><span class="slide-num">B</span><span class="slide-text">Reach out to a MN/WI car account for a dual feature</span></li>
+          <li class="slide-item"><span class="slide-num">C</span><span class="slide-text">"Tag a Midwest car account worth following" engagement post</span></li>
+        </ul>
+        <div class="section-label">CAPTION DRAFT</div>
+        <div class="caption-box">Midwest car culture doesn't get enough credit. Linking with [account] — go give them a follow. #MidwestCars #BMWCommunity #bimmerfed #MnCars</div>
+        <div class="cta-box">↳ CTA: Tag a Midwest car worth following</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- LOCATIONS -->
+  <section id="locations" class="section">
+    <div class="section-divider">DULUTH AREA — RANKED BY VISUAL POTENTIAL</div>
+
+    <div class="loc-card">
+      <div class="loc-num">01</div>
+      <div class="loc-name">Duluth Lift Bridge</div>
+      <div class="loc-vibe">Industrial + waterfront. Iconic backdrop, especially at golden hour. The kind of shot that travels outside your local audience.</div>
+      <div class="loc-time"><span>BEST TIME</span>Golden hour (7–8PM in summer)</div>
+      <div class="loc-tip">💡 Park on the Canal Park side. Shoot with the bridge framing the rear of the car. Alpine White against the steel structure is a contrast that works.</div>
+      <div class="loc-tags">
+        <span class="loc-tag">#CanalPark</span>
+        <span class="loc-tag">#DuluthMN</span>
+        <span class="loc-tag">#LakeSuperior</span>
+      </div>
+      <a class="map-btn" href="https://maps.google.com/?q=Duluth+Aerial+Lift+Bridge" target="_blank">↗ OPEN IN MAPS</a>
+    </div>
+
+    <div class="loc-card">
+      <div class="loc-num">02</div>
+      <div class="loc-name">Skyline Parkway</div>
+      <div class="loc-vibe">Elevated city views + winding road. Great for driving shots and overlook statics. Underused by local car photographers.</div>
+      <div class="loc-time"><span>BEST TIME</span>Early morning — no traffic, soft light</div>
+      <div class="loc-tip">💡 The overlooks give you a clean background with Duluth below. Use the Osmo's tracking mode on the curves for a flowing driving shot.</div>
+      <div class="loc-tags">
+        <span class="loc-tag">#SkylineParkway</span>
+        <span class="loc-tag">#DuluthMN</span>
+        <span class="loc-tag">#DrivingContent</span>
+      </div>
+      <a class="map-btn" href="https://maps.google.com/?q=Skyline+Parkway+Duluth+MN" target="_blank">↗ OPEN IN MAPS</a>
+    </div>
+
+    <div class="loc-card">
+      <div class="loc-num">03</div>
+      <div class="loc-name">Brighton Beach / Lester Park</div>
+      <div class="loc-vibe">Rocky Lake Superior shoreline. Raw, dramatic, completely different from urban spots. Adds range to your location portfolio.</div>
+      <div class="loc-time"><span>BEST TIME</span>Overcast days — diffused light kills harsh shadows on white paint</div>
+      <div class="loc-tip">💡 Get the car near the rocks on the gravel. Alpine White against the gray lake and dark rocks is a money shot that doesn't need editing.</div>
+      <div class="loc-tags">
+        <span class="loc-tag">#BrightonBeach</span>
+        <span class="loc-tag">#LakeSuperior</span>
+        <span class="loc-tag">#DuluthMN</span>
+      </div>
+      <a class="map-btn" href="https://maps.google.com/?q=Brighton+Beach+Duluth+MN" target="_blank">↗ OPEN IN MAPS</a>
+    </div>
+
+    <div class="loc-card">
+      <div class="loc-num">04</div>
+      <div class="loc-name">Downtown Duluth Parking Structures</div>
+      <div class="loc-vibe">Urban, clean lines, graphic shadows. Good for night or dusk shoots with an editorial feel.</div>
+      <div class="loc-time"><span>BEST TIME</span>Dusk or night — artificial light gives editorial vibes</div>
+      <div class="loc-tip">💡 Top floor = clean sky background. Look for geometry, light streaks, and shadow patterns. The X3M's lines read really well in structured light.</div>
+      <div class="loc-tags">
+        <span class="loc-tag">#UrbanCar</span>
+        <span class="loc-tag">#DuluthMN</span>
+        <span class="loc-tag">#CarPhotography</span>
+      </div>
+      <a class="map-btn" href="https://maps.google.com/?q=Downtown+Duluth+MN+Parking+Ramp" target="_blank">↗ OPEN IN MAPS</a>
+    </div>
+
+    <div class="loc-card">
+      <div class="loc-num">05</div>
+      <div class="loc-name">Hermantown / Proctor Backroads</div>
+      <div class="loc-vibe">Open road, flat Minnesota horizon. Great for rolling shots and anything that needs a clean simple background.</div>
+      <div class="loc-time"><span>BEST TIME</span>Golden hour or overcast</div>
+      <div class="loc-tip">💡 Find a straight low-traffic stretch. Mount the Osmo externally for a rolling follow shot — this is where the stabilization earns its money.</div>
+      <div class="loc-tags">
+        <span class="loc-tag">#MnRoads</span>
+        <span class="loc-tag">#RollingShot</span>
+        <span class="loc-tag">#MidwestCars</span>
+      </div>
+      <a class="map-btn" href="https://maps.google.com/?q=Hermantown+MN" target="_blank">↗ OPEN IN MAPS</a>
+    </div>
+
+    <div class="loc-card">
+      <div class="loc-num">06</div>
+      <div class="loc-name">Empty Lots — Sunday Morning</div>
+      <div class="loc-vibe">Clean, minimal, controlled. Best for mod detail carousels where the background should disappear.</div>
+      <div class="loc-time"><span>BEST TIME</span>Sunday before 9AM — flat light, no people</div>
+      <div class="loc-tip">💡 Big box store lots before they open are basically yours. Flat surface = clean reflection shots underneath the car. Great for detail-focused content.</div>
+      <div class="loc-tags">
+        <span class="loc-tag">#CarDetail</span>
+        <span class="loc-tag">#bimmerfed</span>
+        <span class="loc-tag">#CleanShot</span>
+      </div>
+      <a class="map-btn" href="https://maps.google.com/?q=Duluth+MN" target="_blank">↗ OPEN IN MAPS</a>
+    </div>
+  </section>
+
+  <!-- HOOKS -->
+  <section id="hooks" class="section">
+    <div class="section-divider">SLIDE 1 HOOK TEMPLATES — PLUG IN YOUR DETAILS</div>
+
+    <div class="hook-card">
+      <div class="hook-text">"I spent $[X] on this car. Here's what actually moved the needle."</div>
+      <div class="hook-type">COST/VALUE</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"Everyone asks about the [mod]. Here's the honest answer."</div>
+      <div class="hook-type">FAQ</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"[Car] owners won't tell you this. I will."</div>
+      <div class="hook-type">INSIDER</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"Before vs. After: [Mod] on the S58. The difference is not subtle."</div>
+      <div class="hook-type">COMPARISON</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"Alpine White was a risk. Here's why it was the right call."</div>
+      <div class="hook-type">OPINION</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"Stage 2 flex fuel on a daily driver. Here's what that actually looks like."</div>
+      <div class="hook-type">REALITY CHECK</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"5 things I'd do differently building an X3M."</div>
+      <div class="hook-type">LESSONS</div>
+    </div>
+    <div class="hook-card">
+      <div class="hook-text">"This mod costs under $[X] and you'll feel it every single drive."</div>
+      <div class="hook-type">BUDGET WIN</div>
+    </div>
+
+    <div class="formula-box">
+      <div class="section-label" style="margin-top:0">THE CAROUSEL FORMULA</div>
+      <div class="formula-row"><span class="formula-key">SLIDE 1</span><span class="formula-val">Hook that creates curiosity or makes a bold claim</span></div>
+      <div class="formula-row"><span class="formula-key">SLIDE 2</span><span class="formula-val">Immediate payoff — don't make them wait for substance</span></div>
+      <div class="formula-row"><span class="formula-key">SLIDES 3–5</span><span class="formula-val">Details, ratings, visuals, comparisons</span></div>
+      <div class="formula-row"><span class="formula-key">LAST SLIDE</span><span class="formula-val">Specific CTA question — never just "thoughts?"</span></div>
+    </div>
+  </section>
+
+  <!-- COLLAB -->
+  <section id="collab" class="section">
+    <div class="section-divider">OUTREACH DM TEMPLATE</div>
+
+    <div class="dm-box">
+      <div class="dm-text">Hey [Name] — Jordan here, I run @bimmerfed. Alpine White X3M Competition up in Duluth, documenting the S58 build.
+
+Been following your content for a while — your [specific post or car] caught my eye. I'm looking to connect with other serious car accounts in the Midwest and thought a collab could be solid for both of us.
+
+Open to a dual feature, a side-by-side post, or whatever makes sense for your audience. No pressure either way — just wanted to reach out.
+
+Let me know if you're interested. 🤝</div>
+      <button class="copy-btn" id="copyBtn" onclick="copyDM()">COPY DM TEMPLATE</button>
+    </div>
+
+    <div class="section-divider" style="margin-top:24px">WHO TO TARGET</div>
+
+    <div class="target-card">
+      <div class="target-info">
+        <div class="target-type">Midwest BMW accounts</div>
+        <div class="target-desc">M cars in MN, WI, IL — search #MnCars #MidwestBMW #ChicagoBMW</div>
+      </div>
+      <div class="target-size">5K–25K</div>
+    </div>
+    <div class="target-card">
+      <div class="target-info">
+        <div class="target-type">Local Duluth / Twin Cities car pages</div>
+        <div class="target-desc">Proximity = easier to actually meet and shoot together</div>
+      </div>
+      <div class="target-size">ANY SIZE</div>
+    </div>
+    <div class="target-card">
+      <div class="target-info">
+        <div class="target-type">S58 / X3M / X4M specific accounts</div>
+        <div class="target-desc">Niche overlap — their audience is exactly your audience</div>
+      </div>
+      <div class="target-size">2K–30K</div>
+    </div>
+    <div class="target-card">
+      <div class="target-info">
+        <div class="target-type">BMW mod / build accounts</div>
+        <div class="target-desc">MHD tuners, VRSF customers — shared mod community</div>
+      </div>
+      <div class="target-size">5K–50K</div>
+    </div>
+
+    <div class="timeline-box">
+      <div class="section-label" style="margin-top:0">TIMING</div>
+      <div class="timeline-row"><span class="timeline-key">WK 1–2</span><span class="timeline-val">Build the feed — get 4+ strong posts live first</span></div>
+      <div class="timeline-row"><span class="timeline-key">WK 3</span><span class="timeline-val">Start reaching out — 3–5 DMs per week</span></div>
+      <div class="timeline-row"><span class="timeline-key">WK 4</span><span class="timeline-val">Execute first collab using Instagram Collab feature</span></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  function switchTab(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function togglePost(id) {
+    const card = document.getElementById(id);
+    card.classList.toggle('open');
+  }
+
+  function copyDM() {
+    const text = `Hey [Name] — Jordan here, I run @bimmerfed. Alpine White X3M Competition up in Duluth, documenting the S58 build.
+
+Been following your content for a while — your [specific post or car] caught my eye. I'm looking to connect with other serious car accounts in the Midwest and thought a collab could be solid for both of us.
+
+Open to a dual feature, a side-by-side post, or whatever makes sense for your audience. No pressure either way — just wanted to reach out.
+
+Let me know if you're interested. 🤝`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'COPIED ✓';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'COPY DM TEMPLATE';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
